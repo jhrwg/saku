@@ -272,6 +272,9 @@ fun accountBalances(
     // 账户可以设置「余额起始时间」：更早的账目仍留在流水里，但不参与该账户的余额推算
     val startAt = base.associate { it.id to it.balanceStartAt }
     records.filter { record ->
+        // 标记为「退款」的账单：钱已经退回账户，不再参与余额推算
+        record.flag != RecordFlag.Refund
+    }.filter { record ->
         val from = startAt[record.fromAccount.id] ?: 0L
         val to = record.toAccount?.let { startAt[it.id] } ?: 0L
         record.occurredAt >= from && record.occurredAt >= to

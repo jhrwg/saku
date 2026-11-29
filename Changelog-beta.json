@@ -1,11 +1,11 @@
 {
-    "latest": "1.4.4-beta",
-    "version": "1.4.4-beta",
+    "latest": "1.4.8-beta",
+    "version": "1.4.8-beta",
     "beta": true,
     "pan": "https://pan.baidu.com/s/你的链接",
-    "gitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.4-beta/vebk-1.4.4-beta.apk",
-    "direct": "https://github.com/jhrwg/saku/releases/download/v1.4.4-beta/vebk-1.4.4-beta.apk",
-    "mirror": "https://gh-proxy.com/https://github.com/jhrwg/saku/releases/download/v1.4.4-beta/vebk-1.4.4-beta.apk",
+    "gitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta.apk",
+    "direct": "https://github.com/jhrwg/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta.apk",
+    "mirror": "https://gh-proxy.com/https://github.com/jhrwg/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta.apk",
     "force": false,
     "notice": {
         "enabled": true,
@@ -13,6 +13,39 @@
         "link": ""
     },
     "releases": [
+        {
+            "version": "1.4.8-beta",
+            "date": "2026-11-29",
+            "notes": [
+                "测试版 1.4.8-beta",
+                "",
+                "新增",
+                "• 一句话记账：打字 / 语音 / 拍照或相册选图，自动拆出金额、分类、账户、日期",
+                "• 数字键盘支持算式：12.5+8×2 直接算出 28.50",
+                "优化",
+                "• OCR 改为按需下载模型：标准版安装包回到 23 MB，首次识图时由系统下载",
+                "• 账单截图里的订单号、日期不会再被当成金额",
+                "",
+                "附带",
+                "• 另有「完整 OCR 版」安装包（36 MB，模型内置，国内机型无需 Google 服务）",
+                "",
+                "该日志由AI编写，正确内容请等待正式版。"
+            ]
+        },
+        {
+            "version": "1.4.7-beta",
+            "date": "2026-11-29",
+            "notes": [
+                "测试版 1.4.7-beta",
+                "",
+                "优化",
+                "• 退款逻辑：详情页把某笔标记为「退款」后，金额自动退回对应账户，账单显示「已退款」，且不计入收支（也不会算成收入）",
+                "调整",
+                "• 崩溃提示弹窗只保留「去问卷反馈」，去掉了自动上传与分享",
+                "",
+                "该日志由AI编写，正确内容请等待正式版。"
+            ]
+        },
         {
             "version": "1.4.4-beta",
             "date": "2026-11-22",
@@ -802,5 +835,6 @@
                 "该日志由AI编写，正确内容请等待正式版。"
             ]
         }
-    ]
+    ],
+    "ocrGitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta-ocr.apk"
 }

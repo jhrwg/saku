@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import java.math.BigDecimal
 import java.math.RoundingMode
 
+private val calcKeys = listOf("+", "−", "×", "÷")
+
 private val keypadKeys = listOf(
     "1", "2", "3",
     "4", "5", "6",
@@ -150,6 +152,16 @@ fun AmountKeypadSheet(
     val keyHeight = if (shortScreen) 38.dp else 54.dp
 
     fun press(key: String) {
+        if (key in calcKeys) {
+            // 运算符：首字符是 0 时直接替换，连续运算符则替换最后一个
+            amountText = when {
+                amountText == "0" -> return
+                amountText.last() in "+−×÷" -> amountText.dropLast(1) + key
+                else -> amountText + key
+            }
+            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+            return
+        }
         val next = keypadPress(amountText, key) ?: return
         amountText = next
         haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
@@ -204,7 +216,38 @@ fun AmountKeypadSheet(
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            // 输入了表达式时，实时显示计算结果
+            val liveResult = if (amountText.any { it in "+−×÷" }) {
+                com.ve.bookkeeping.data.SimpleCalc.eval(amountText)
+            } else {
+                null
+            }
+            if (liveResult != null) {
+                Spacer(modifier = Modifier.height(6.dp))
+                Text(
+                    text = "= ¥" + trimmedAmount(liveResult),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                calcKeys.forEach { key ->
+                    KeypadKey(
+                        label = key,
+                        modifier = Modifier.weight(1f),
+                        height = keyHeight,
+                        onClick = { press(key) },
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+
             keypadKeys.chunked(3).forEach { rowKeys ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -224,12 +267,17 @@ fun AmountKeypadSheet(
 
             Spacer(modifier = Modifier.height(2.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = { amountText = "0" }) {
+                TextButton(onClick = {
+                    amountText = "0"
+                }) {
                     Text(text = "清空")
                 }
                 Spacer(modifier = Modifier.weight(1f))
                 Button(
-                    onClick = { onDone(amount) },
+                    onClick = {
+                        val value = com.ve.bookkeeping.data.SimpleCalc.eval(amountText) ?: amount
+                        onDone(value)
+                    },
                     enabled = amount > 0,
                     modifier = Modifier
                         .height(48.dp)
@@ -274,3 +322,8 @@ private fun KeypadKey(
         }
     }
 }
+
+/** 计算结果展示：整数不带小数，否则保留两位。 */
+private fun trimmedAmount(v: Double): String =
+    if (v == v.toLong().toDouble()) v.toLong().toString()
+    else String.format(java.util.Locale.CHINA, "%.2f", v)

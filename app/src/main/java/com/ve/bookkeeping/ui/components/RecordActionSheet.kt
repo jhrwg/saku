@@ -2,6 +2,7 @@
 
 package com.ve.bookkeeping.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -86,11 +87,30 @@ fun RecordActionSheet(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                if (record.flag == RecordFlag.Refund) {
+                    Text(
+                        text = "已退款",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier
+                            .background(
+                                MaterialTheme.colorScheme.surfaceContainerHigh,
+                                androidx.compose.foundation.shape.RoundedCornerShape(50),
+                            )
+                            .padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                }
                 Text(
                     text = amountText,
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = amountColor,
+                    color = if (record.flag == RecordFlag.Refund) {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    } else {
+                        amountColor
+                    },
                 )
             }
 
@@ -103,7 +123,7 @@ fun RecordActionSheet(
             )
             Spacer(modifier = Modifier.height(12.dp))
             Text(
-                text = "标记（退款 / 报销不计入收支统计）",
+                text = "标记（退款：金额退回账户，不计入收支；报销：只不计入收支）",
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

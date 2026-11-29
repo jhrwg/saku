@@ -116,6 +116,7 @@ fun ProfilePage(
     onOpenFeedback: () -> Unit,
     onOpenTags: () -> Unit,
     onOpenIcons: () -> Unit,
+    onQuickEntry: () -> Unit = {},
     onOpenRates: () -> Unit,
     onOpenDebts: () -> Unit,
     modifier: Modifier = Modifier,
@@ -217,7 +218,6 @@ fun ProfilePage(
                 tiles = listOf(
                     ProfileTile(Icons.Rounded.ReceiptLong, "全部记录", onOpenRecords),
                     ProfileTile(Icons.Rounded.Sell, "标签", onOpenTags),
-                    ProfileTile(Icons.Rounded.Palette, "图标", onOpenIcons),
                     ProfileTile(Icons.Rounded.SyncAlt, "导入导出", onOpenTransfer),
                     ProfileTile(Icons.Rounded.DeleteSweep, "回收站", onOpenTrash),
                 ),
@@ -227,6 +227,7 @@ fun ProfilePage(
                 // 展开的功能合并成一个列表再按 4 个一行排，前面不会留空位；
                 // 最后一行不满的位置由 FunctionTileRow 在末尾补空。
                 listOf(
+                    ProfileTile(Icons.Rounded.History, "一句话", onQuickEntry),
                     ProfileTile(Icons.Rounded.NotificationsActive, "通知", onOpenNotifications),
                     ProfileTile(Icons.Rounded.Lock, "安全", onOpenSecurity),
                     ProfileTile(Icons.Rounded.BugReport, "日志", onOpenCrashLog),

@@ -77,6 +77,7 @@ import com.ve.bookkeeping.ui.model.IconCatalog
 import com.ve.bookkeeping.data.CrashReport
 import com.ve.bookkeeping.ui.components.CrashReportSheet
 import com.ve.bookkeeping.ui.components.ProGateSheet
+import com.ve.bookkeeping.ui.components.QuickEntrySheet
 import com.ve.bookkeeping.ui.components.UpdateSheet
 import com.ve.bookkeeping.ui.components.RecordActionSheet
 import com.ve.bookkeeping.ui.components.WebDavSheet
@@ -657,6 +658,8 @@ private fun AppContent(
     var actionRecord by remember { mutableStateOf<LedgerRecord?>(null) }
     var actionAccount by remember { mutableStateOf<AccountOption?>(null) }
     var showProGate by remember { mutableStateOf(false) }
+    var showQuickEntry by remember { mutableStateOf(false) }
+    var lastQuickSaveAt by remember { mutableLongStateOf(0L) }
     // 上次运行崩溃过（还没提交过）就提示用户提交日志
     var pendingCrash by remember { mutableStateOf<java.io.File?>(null) }
     LaunchedEffect(Unit) {
@@ -969,6 +972,7 @@ private fun AppContent(
                 onAccountClick = { actionAccount = it },
                 onOpenCategories = { routeKey = "categories" },
                 onOpenIcons = { routeKey = "icons" },
+                onQuickEntry = { showQuickEntry = true },
                 onOpenWebDav = {
                     if (appearance.proEnabled) {
                         routeKey = "webdav"
@@ -1955,15 +1959,59 @@ private fun AppContent(
             crashTime = CrashReport.timeOf(crashFile),
             summary = CrashReport.summary(crashFile),
             onSubmit = {
-                CrashReport.submit(context, crashFile) {
-                    // 远程通道都失效时，让用户走问卷反馈
-                    routeKey = "feedback"
-                }
+                // 按需求：只保留问卷反馈这一条路，不再自动上传/分享
+                CrashReport.markHandled(context, crashFile)
                 pendingCrash = null
+                routeKey = "feedback"
             },
             onDismiss = {
                 CrashReport.markHandled(context, crashFile)
                 pendingCrash = null
+            },
+        )
+    }
+
+    if (showQuickEntry) {
+        QuickEntrySheet(
+            categories = (if (true) expenseCategories else expenseCategories).map { it.id to it.label } +
+                incomeCategories.map { it.id to it.label },
+            accounts = accounts.map { it.id to it.name },
+            onDismiss = { showQuickEntry = false },
+            onConfirm = { parsed ->
+                val nowMs = System.currentTimeMillis()
+                if (nowMs - lastQuickSaveAt < 1000L) {
+                    showQuickEntry = false
+                    return@QuickEntrySheet
+                }
+                lastQuickSaveAt = nowMs
+                val pool = if (parsed.isIncome) incomeCategories else expenseCategories
+                val category = pool.firstOrNull { it.id == parsed.categoryId }
+                    ?: pool.firstOrNull { it.label.contains(if (parsed.isIncome) "工资" else "餐饮") }
+                    ?: pool.first()
+                val account = accounts.firstOrNull { it.id == parsed.accountId }
+                    ?: preferredAccount()
+                val dayStart = java.util.Calendar.getInstance().apply {
+                    add(java.util.Calendar.DAY_OF_YEAR, -parsed.dayOffset)
+                    set(java.util.Calendar.HOUR_OF_DAY, 12)
+                    set(java.util.Calendar.MINUTE, 0)
+                }.timeInMillis
+                records.add(
+                    0,
+                    LedgerRecord(
+                        id = System.currentTimeMillis(),
+                        bookName = selectedBook,
+                        type = if (parsed.isIncome) EntryType.Income else EntryType.Expense,
+                        amount = parsed.amount,
+                        category = category,
+                        fromAccount = account,
+                        note = parsed.note,
+                        currency = DemoData.currencies.first(),
+                        occurredAt = dayStart,
+                        originalAmount = parsed.amount,
+                    ),
+                )
+                persistNow()
+                showQuickEntry = false
             },
         )
     }

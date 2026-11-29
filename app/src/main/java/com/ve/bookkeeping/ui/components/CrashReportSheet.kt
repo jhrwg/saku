@@ -53,7 +53,7 @@ fun CrashReportSheet(
                     modifier = Modifier.weight(1f).height(46.dp),
                     shape = RoundedCornerShape(14.dp),
                 ) {
-                    Text(text = "提交日志")
+                    Text(text = "去问卷反馈")
                 }
             }
         },
@@ -89,8 +89,8 @@ fun CrashReportSheet(
             )
             Spacer(modifier = Modifier.height(10.dp))
             Text(
-                text = "提交后开发者能看到崩溃堆栈和崩溃前的操作日志，" +
-                    "方便定位修复；日志只包含账本相关记录，不含图片文件。",
+                text = "点「去问卷反馈」会打开意见反馈页，可在里面导出日志 txt 一起提交；" +
+                    "日志只包含账本相关记录，不含图片文件。",
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
