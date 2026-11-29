@@ -34,6 +34,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.TextRecognition
 import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
@@ -67,22 +69,74 @@ fun QuickEntrySheet(
     var text by remember { mutableStateOf("") }
     var hint by remember { mutableStateOf<String?>(null) }
     var heard by remember { mutableStateOf(false) }
-    val parsed = remember(text) { QuickEntryParser.parse(text, categories, accounts) }
+    var aiParsed by remember { mutableStateOf<QuickParsed?>(null) }
+    var aiBusy by remember { mutableStateOf(false) }
+    val aiPrefs = remember { com.ve.bookkeeping.data.AiPrefs(context) }
+    val aiScope = androidx.compose.runtime.rememberCoroutineScope()
+    val ruleParsed = remember(text) { QuickEntryParser.parse(text, categories, accounts) }
+    val parsed = ruleParsed ?: aiParsed
 
-    // 语音识别：识别结果直接填进输入框，走同一套解析
-    val voiceLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.StartActivityForResult(),
-    ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
-            val words = result.data
-                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
-                ?.firstOrNull()
-            if (!words.isNullOrBlank()) {
-                text = (if (text.isBlank()) "" else text + " ") + words
-                heard = true
+    // ---- 语音：常驻听写面板（实时显示识别中的文字） ----
+    var listening by remember { mutableStateOf(false) }
+    var liveText by remember { mutableStateOf("") }
+    val speech = remember { SpeechRecognizer.createSpeechRecognizer(context) }
+    val listener = remember {
+        object : android.speech.RecognitionListener {
+            override fun onReadyForSpeech(params: android.os.Bundle?) {
+                listening = true
+                liveText = ""
                 hint = null
             }
+
+            override fun onBeginningOfSpeech() {}
+
+            override fun onRmsChanged(rmsdB: Float) {}
+
+            override fun onBufferReceived(buffer: ByteArray?) {}
+
+            override fun onEndOfSpeech() {
+                listening = false
+            }
+
+            override fun onError(error: Int) {
+                listening = false
+                hint = when (error) {
+                    SpeechRecognizer.ERROR_NO_MATCH -> "没听清，再说一次？"
+                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "没听到声音，点麦克风再来一次"
+                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "没有麦克风权限"
+                    SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> "识别忙，稍等一秒"
+                    else -> "语音识别出错（$error），也可以直接打字"
+                }
+            }
+
+            override fun onResults(results: android.os.Bundle?) {
+                listening = false
+                val words = results
+                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()
+                if (!words.isNullOrBlank()) {
+                    text = (if (text.isBlank()) "" else text + " ") + words
+                    heard = true
+                    hint = null
+                } else {
+                    hint = "没听清，再说一次？"
+                }
+            }
+
+            override fun onPartialResults(partialResults: android.os.Bundle?) {
+                val part = partialResults
+                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()
+                if (!part.isNullOrBlank()) liveText = part
+            }
+
+            override fun onEvent(eventType: Int, params: android.os.Bundle?) {}
         }
+    }
+
+    DisposableEffect(Unit) {
+        runCatching { speech.setRecognitionListener(listener) }
+        onDispose { runCatching { speech.destroy() } }
     }
 
     fun startVoice() {
@@ -96,10 +150,16 @@ fun QuickEntrySheet(
                 RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
             )
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, "zh-CN")
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "说一句，比如「午饭 32 微信」")
+            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
-        runCatching { voiceLauncher.launch(intent) }
+        runCatching { speech.startListening(intent) }
             .onFailure { hint = "打不开语音识别：${it.message}" }
+    }
+
+    fun stopVoice() {
+        runCatching { speech.stopListening() }
+        listening = false
     }
 
     var busy by remember { mutableStateOf(false) }
@@ -197,7 +257,7 @@ fun QuickEntrySheet(
         Spacer(modifier = Modifier.height(10.dp))
         OutlinedTextField(
             value = text,
-            onValueChange = { text = it.take(60); heard = false },
+            onValueChange = { text = it.take(60); heard = false; aiParsed = null },
             modifier = Modifier.fillMaxWidth(),
             placeholder = { Text(text = "想怎么记就怎么写，或点麦克风说一句") },
             minLines = 2,
@@ -253,6 +313,14 @@ fun QuickEntrySheet(
                 }
             },
         )
+        if (listening || liveText.isNotBlank()) {
+            Spacer(modifier = Modifier.height(12.dp))
+            VoiceListeningPanel(
+                listening = listening,
+                liveText = liveText,
+                onStop = { stopVoice() },
+            )
+        }
         if (busy) {
             Spacer(modifier = Modifier.height(6.dp))
             Text(
@@ -282,11 +350,44 @@ fun QuickEntrySheet(
         val categoryLabel = categories.firstOrNull { it.first == parsed?.categoryId }?.second
         val accountLabel = accounts.firstOrNull { it.first == parsed?.accountId }?.second
         if (parsed == null) {
-            Text(
-                text = if (text.isBlank()) "输入金额后就能记" else "没找到金额，试着加个数字，比如「午饭 32」",
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    text = if (text.isBlank()) {
+                        "输入金额后就能记"
+                    } else {
+                        "本地没拆出来，可以让 AI 试试"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                if (text.isNotBlank() && aiPrefs.mode != com.ve.bookkeeping.data.AiPrefs.Mode.Off) {
+                    Spacer(modifier = Modifier.width(8.dp))
+                    TextButton(
+                        onClick = {
+                            val trio = aiPrefs.endpoint() ?: return@TextButton
+                            aiBusy = true
+                            aiScope.launch {
+                                val r = com.ve.bookkeeping.data.AiClient.parse(
+                                    text = text,
+                                    template = trio,
+                                    categories = categories,
+                                    accounts = accounts,
+                                )
+                                aiBusy = false
+                                if (r == null) {
+                                    hint = "AI 也没拆出来，手动记一笔吧"
+                                } else {
+                                    aiParsed = r.parsed
+                                    hint = "AI 解析结果，确认下再记"
+                                }
+                            }
+                        },
+                        enabled = !aiBusy,
+                    ) {
+                        Text(text = if (aiBusy) "AI 思考中…" else "AI 帮我拆")
+                    }
+                }
+            }
         } else {
             Row(
                 modifier = Modifier

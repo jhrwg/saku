@@ -1,11 +1,11 @@
 {
-    "latest": "1.4.8-beta",
-    "version": "1.4.8-beta",
+    "latest": "1.4.9-beta",
+    "version": "1.4.9-beta",
     "beta": true,
     "pan": "https://pan.baidu.com/s/你的链接",
-    "gitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta.apk",
-    "direct": "https://github.com/jhrwg/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta.apk",
-    "mirror": "https://gh-proxy.com/https://github.com/jhrwg/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta.apk",
+    "gitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta.apk",
+    "direct": "https://github.com/jhrwg/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta.apk",
+    "mirror": "https://gh-proxy.com/https://github.com/jhrwg/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta.apk",
     "force": false,
     "notice": {
         "enabled": true,
@@ -13,6 +13,26 @@
         "link": ""
     },
     "releases": [
+        {
+            "version": "1.4.9-beta",
+            "date": "2026-11-29",
+            "notes": [
+                "测试版 1.4.9-beta",
+                "",
+                "新增",
+                "• AI 记账：内置免费通道开箱即用，也能填自己的服务商（DeepSeek / 智谱 / Kimi / 硅基流动 / OpenAI）",
+                "• AI 只在本地规则拆不出来时才调用，正常记账不联网",
+                "",
+                "优化",
+                "• 语音记录界面重做：大麦克风呼吸动画、实时识别文字、可中途停止",
+                "",
+                "调整",
+                "• OCR 改为「组件」：我的 → 更多 → OCR 组件，应用内下载安装，装完重启生效",
+                "• 标准包回到 23 MB（不再内置模型）",
+                "",
+                "该日志由AI编写，正确内容请等待正式版。"
+            ]
+        },
         {
             "version": "1.4.8-beta",
             "date": "2026-11-29",
@@ -836,5 +856,5 @@
             ]
         }
     ],
-    "ocrGitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.8-beta/vebk-1.4.8-beta-ocr.apk"
+    "ocrGitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta-ocr.apk"
 }

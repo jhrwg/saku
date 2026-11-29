@@ -14,8 +14,8 @@ android {
         applicationId = "com.ve.bookkeeping"
         minSdk = 24
         targetSdk = 37
-        versionCode = 131
-        versionName = "1.4.8-beta"
+        versionCode = 132
+        versionName = "1.4.9-beta"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -47,6 +47,21 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
+    }
+
+    defaultConfig {
+        // 当前安装包是否内置 OCR 模型（用 -PocrBundled 编译时为 true）
+        buildConfigField(
+            "boolean",
+            "OCR_BUNDLED",
+            if (project.hasProperty("ocrBundled")) "true" else "false",
+        )
+        buildConfigField(
+            "String",
+            "OCR_APK_URL",
+            "\"https://gitee.com/yijiang772/saku/releases/download/ocr-component/vebk-ocr.apk\"",
+        )
     }
 }
 

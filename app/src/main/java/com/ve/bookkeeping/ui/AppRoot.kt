@@ -166,6 +166,8 @@ sealed interface AppRoute {
     data object Tags : AppRoute
 
     data object Rates : AppRoute
+    data object OcrComponent : AppRoute
+    data object Ai : AppRoute
 
     data object Debts : AppRoute
 
@@ -421,6 +423,8 @@ private fun AppContent(
         routeKey == "icons" -> AppRoute.Icons
 
         routeKey == "rates" -> AppRoute.Rates
+        routeKey == "ocr" -> AppRoute.OcrComponent
+        routeKey == "ai" -> AppRoute.Ai
 
         routeKey == "debts" -> AppRoute.Debts
 
@@ -973,6 +977,8 @@ private fun AppContent(
                 onOpenCategories = { routeKey = "categories" },
                 onOpenIcons = { routeKey = "icons" },
                 onQuickEntry = { showQuickEntry = true },
+                onOpenOcrComponent = { routeKey = "ocr" },
+                onOpenAi = { routeKey = "ai" },
                 onOpenWebDav = {
                     if (appearance.proEnabled) {
                         routeKey = "webdav"
@@ -1263,6 +1269,14 @@ private fun AppContent(
                 onIconChanged = { /* IconPrefs.version 已经是状态，无需额外刷新 */ },
                 onBack = { backToMain() },
             )
+
+        AppRoute.OcrComponent -> DownloaderPage(
+            url = com.ve.bookkeeping.BuildConfig.OCR_APK_URL,
+            versionLabel = "OCR 组件（下载安装后重启生效）",
+            onBack = { backToMain() },
+        )
+
+        AppRoute.Ai -> com.ve.bookkeeping.ui.pages.AiPage(onBack = { backToMain() })
 
         AppRoute.Rates -> RatesPage(
                 onBack = { backToMain() },
