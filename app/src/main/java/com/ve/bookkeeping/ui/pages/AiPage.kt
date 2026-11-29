@@ -80,7 +80,7 @@ fun AiPage(onBack: () -> Unit) {
             Spacer(modifier = Modifier.height(10.dp))
             Text(
                 text = "只有在「一句话记账」本地规则拆不出金额时，才会调用 AI；" +
-                    "正常记账、语音、OCR 都不联网。",
+                    "正常记账和语音都不联网。",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -31,7 +31,6 @@ import androidx.compose.material.icons.rounded.CurrencyExchange
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.ImageSearch
 import androidx.compose.material.icons.rounded.House
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Palette
@@ -119,7 +118,6 @@ fun ProfilePage(
     onOpenTags: () -> Unit,
     onOpenIcons: () -> Unit,
     onQuickEntry: () -> Unit = {},
-    onOpenOcrComponent: () -> Unit = {},
     onOpenAi: () -> Unit = {},
     onOpenRates: () -> Unit,
     onOpenDebts: () -> Unit,
@@ -237,7 +235,6 @@ fun ProfilePage(
                     ProfileTile(Icons.Rounded.BugReport, "日志", onOpenCrashLog),
                     ProfileTile(Icons.Rounded.AccountBalanceWallet, "借入借出", onOpenDebts),
                     ProfileTile(Icons.Rounded.CurrencyExchange, "汇率", onOpenRates),
-                    ProfileTile(Icons.Rounded.ImageSearch, "OCR 组件", onOpenOcrComponent),
                     ProfileTile(Icons.Rounded.AutoAwesome, "AI 记账", onOpenAi),
                 ).chunked(4).forEach { row ->
                     Spacer(modifier = Modifier.height(8.dp))

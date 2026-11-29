@@ -2,11 +2,7 @@
 
 package com.ve.bookkeeping.ui.components
 
-import android.app.Activity
 import android.content.Intent
-import android.graphics.Bitmap
-import android.graphics.BitmapFactory
-import android.net.Uri
 import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,15 +17,13 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.PhotoCamera
-import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -38,25 +32,23 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.launch
-import com.google.mlkit.vision.common.InputImage
-import com.google.mlkit.vision.text.TextRecognition
-import com.google.mlkit.vision.text.chinese.ChineseTextRecognizerOptions
+import com.ve.bookkeeping.data.AiClient
+import com.ve.bookkeeping.data.AiPrefs
 import com.ve.bookkeeping.data.QuickEntryParser
 import com.ve.bookkeeping.data.QuickParsed
+import kotlinx.coroutines.launch
 
 /**
- * 一句话记账：输入「午饭 32 微信 昨天」→ 自动拆出金额/分类/账户/日期/备注。
+ * 一句话记账：说一句或打一句「午饭 32 微信 昨天」，自动拆出金额/分类/账户/日期。
  *
- * 纯本地规则解析，识别不准时下面还有预览，用户可以直接改。
+ * 纯本地规则解析；拆不出来时可选让 AI 兜底。识别不准也能改，下面有预览。
  */
 @Composable
 fun QuickEntrySheet(
@@ -71,8 +63,8 @@ fun QuickEntrySheet(
     var heard by remember { mutableStateOf(false) }
     var aiParsed by remember { mutableStateOf<QuickParsed?>(null) }
     var aiBusy by remember { mutableStateOf(false) }
-    val aiPrefs = remember { com.ve.bookkeeping.data.AiPrefs(context) }
-    val aiScope = androidx.compose.runtime.rememberCoroutineScope()
+    val aiPrefs = remember { AiPrefs(context) }
+    val aiScope = rememberCoroutineScope()
     val ruleParsed = remember(text) { QuickEntryParser.parse(text, categories, accounts) }
     val parsed = ruleParsed ?: aiParsed
 
@@ -162,63 +154,6 @@ fun QuickEntrySheet(
         listening = false
     }
 
-    var busy by remember { mutableStateOf(false) }
-    var photoUri by remember { mutableStateOf<Uri?>(null) }
-    val recognizer = remember { TextRecognition.getClient(ChineseTextRecognizerOptions.Builder().build()) }
-
-    fun runOcr(uri: Uri) {
-        busy = true
-        hint = null
-        photoUri = uri
-        val image = runCatching {
-            val stream = context.contentResolver.openInputStream(uri)
-                ?: return@runCatching null
-            val bitmap = BitmapFactory.decodeStream(stream) ?: return@runCatching null
-            InputImage.fromBitmap(bitmap, 0)
-        }.getOrNull()
-        if (image == null) {
-            busy = false
-            hint = "这张图读不了，换一张试试"
-            return
-        }
-        recognizer.process(image)
-            .addOnSuccessListener { result ->
-                busy = false
-                val words = result.text.replace("\n", " ").trim()
-                if (words.isBlank()) {
-                    hint = "图里没认出文字，直接打字吧"
-                    return@addOnSuccessListener
-                }
-                text = (if (text.isBlank()) "" else text + " ") + words.take(60)
-                hint = "已识别：" + words.take(24) + (if (words.length > 24) "…" else "")
-            }
-            .addOnFailureListener {
-                busy = false
-                hint = "识别不可用：这台手机可能没有 OCR 服务（国内机型常见），" +
-                    "可以直接打字，或安装「完整 OCR 版」安装包"
-            }
-    }
-
-    // 拍照：写到 FileProvider 目录，拿全分辨率图
-    val takePicture = rememberLauncherForActivityResult(
-        ActivityResultContracts.TakePicture(),
-    ) { ok ->
-        if (ok) photoUri?.let { runOcr(it) }
-    }
-
-    // 相册选图（Android 13+ 走系统照片选择器，无需权限）
-    val pickImage = rememberLauncherForActivityResult(
-        ActivityResultContracts.PickVisualMedia(),
-    ) { uri -> if (uri != null) runOcr(uri) }
-
-    fun newPhotoUri(): Uri? = runCatching {
-        val dir = java.io.File(context.cacheDir, "photos").apply { mkdirs() }
-        val file = java.io.File(dir, "ocr_${System.currentTimeMillis()}.jpg")
-        androidx.core.content.FileProvider.getUriForFile(
-            context, context.packageName + ".fileprovider", file,
-        )
-    }.getOrNull()
-
     val micPermission = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) { granted ->
@@ -264,52 +199,18 @@ fun QuickEntrySheet(
             maxLines = 3,
             shape = RoundedCornerShape(14.dp),
             trailingIcon = {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = {
-                        if (busy) return@IconButton
-                        pickImage.launch(
-                            androidx.activity.result.PickVisualMediaRequest(
-                                ActivityResultContracts.PickVisualMedia.ImageOnly,
-                            ),
-                        )
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.PhotoLibrary,
-                            contentDescription = "从相册选账单截图",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    IconButton(onClick = {
-                        if (busy) return@IconButton
-                        val uri = newPhotoUri()
-                        if (uri == null) {
-                            hint = "创建临时文件失败"
-                        } else {
-                            photoUri = uri
-                            runCatching { takePicture.launch(uri) }
-                                .onFailure { pickImage.launch(
-                                    androidx.activity.result.PickVisualMediaRequest(
-                                        ActivityResultContracts.PickVisualMedia.ImageOnly,
-                                    ),
-                                ) }
-                        }
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.PhotoCamera,
-                            contentDescription = "拍照记账",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
-                    }
-                    IconButton(onClick = {
-                        if (busy) return@IconButton
+                IconButton(onClick = {
+                    if (listening) {
+                        stopVoice()
+                    } else {
                         micPermission.launch(android.Manifest.permission.RECORD_AUDIO)
-                    }) {
-                        Icon(
-                            imageVector = Icons.Rounded.Mic,
-                            contentDescription = "语音输入",
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
                     }
+                }) {
+                    Icon(
+                        imageVector = Icons.Rounded.Mic,
+                        contentDescription = "语音输入",
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
                 }
             },
         )
@@ -319,14 +220,6 @@ fun QuickEntrySheet(
                 listening = listening,
                 liveText = liveText,
                 onStop = { stopVoice() },
-            )
-        }
-        if (busy) {
-            Spacer(modifier = Modifier.height(6.dp))
-            Text(
-                text = "正在识别图片里的文字…",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
             )
         }
         hint?.let {
@@ -360,14 +253,14 @@ fun QuickEntrySheet(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-                if (text.isNotBlank() && aiPrefs.mode != com.ve.bookkeeping.data.AiPrefs.Mode.Off) {
+                if (text.isNotBlank() && aiPrefs.mode != AiPrefs.Mode.Off) {
                     Spacer(modifier = Modifier.width(8.dp))
                     TextButton(
                         onClick = {
                             val trio = aiPrefs.endpoint() ?: return@TextButton
                             aiBusy = true
                             aiScope.launch {
-                                val r = com.ve.bookkeeping.data.AiClient.parse(
+                                val r = AiClient.parse(
                                     text = text,
                                     template = trio,
                                     categories = categories,
@@ -427,6 +320,7 @@ fun QuickEntrySheet(
                                 append(" · ")
                                 append(parsed.note)
                             }
+                            if (aiParsed != null) append(" · AI")
                         },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
