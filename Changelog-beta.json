@@ -1,11 +1,11 @@
 {
-    "latest": "1.4.9-beta",
-    "version": "1.4.9-beta",
+    "latest": "1.4.10-beta",
+    "version": "1.4.10-beta",
     "beta": true,
     "pan": "https://pan.baidu.com/s/你的链接",
-    "gitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta.apk",
-    "direct": "https://github.com/jhrwg/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta.apk",
-    "mirror": "https://gh-proxy.com/https://github.com/jhrwg/saku/releases/download/v1.4.9-beta/vebk-1.4.9-beta.apk",
+    "gitee": "https://gitee.com/yijiang772/saku/releases/download/v1.4.10-beta/vebk-1.4.10-beta.apk",
+    "direct": "https://github.com/jhrwg/saku/releases/download/v1.4.10-beta/vebk-1.4.10-beta.apk",
+    "mirror": "https://gh-proxy.com/https://github.com/jhrwg/saku/releases/download/v1.4.10-beta/vebk-1.4.10-beta.apk",
     "force": false,
     "notice": {
         "enabled": true,
@@ -13,6 +13,19 @@
         "link": ""
     },
     "releases": [
+        {
+            "version": "1.4.10-beta",
+            "date": "2026-11-29",
+            "notes": [
+                "测试版 1.4.10-beta",
+                "",
+                "修复",
+                "• AI 记账页排版错乱：改用统一的二级页结构，标题、卡片、按钮不再挤压",
+                "• AI 记账页返回失效：现在按返回键/手势可正常回到「我的」",
+                "",
+                "该日志由AI编写，正确内容请等待正式版。"
+            ]
+        },
         {
             "version": "1.4.9-beta",
             "date": "2026-11-29",
